@@ -56,6 +56,17 @@ enum bb_vehicle_thrust_range_mode
   BB_VEHICLE_THRUST_RANGE_MODE_LERP
 };
 
+enum bb_vehicle_sflag
+{
+  BB_VEHICLE_SFLAG_ARMED = BIT(0),
+  BB_VEHICLE_SFLAG_TRY_ARMING = BIT(1),
+};
+
+enum bb_vehicle_cflag
+{
+  BB_VEHICLE_FLAG_ENABLE_ARM = BIT(0)
+};
+
 struct bb_vehicle
 {
   struct nex_pid roll_pid;
@@ -68,13 +79,22 @@ struct bb_vehicle
 
   enum bb_flight_mode flight_mode;
 
-  u32 armed;
-  u32 trying_arming;
+  // See enum bb_vehicle_sflag.
+  u32 sflags;
+
+  // See enum bb_vehicle_cflag.
+  u32 cflags;
 
   enum bb_vehicle_thrust_range_mode thrust_mode;
 
   struct bb_vehicle_commands commands;
 };
+
+u32
+bb_vehicle_is_sflag_set(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+);
 
 void
 bb_vehicle_tick(
