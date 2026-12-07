@@ -53,7 +53,7 @@ bb_vehicle_tick(
   }
   else
   {
-    // Always armed if the features is disabled.
+    // Always armed if the feature is disabled.
     _set_sflag(vehicle, BB_VEHICLE_SFLAG_ARMED);
   }
 
