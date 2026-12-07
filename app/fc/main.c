@@ -131,7 +131,8 @@ struct bb_vehicle vehicle = {
   },
 
   .flight_mode = BB_FLIGHT_MODE_ACRO,
-  .thrust_mode = BB_VEHICLE_THRUST_RANGE_MODE_LERP
+  .thrust_mode = BB_VEHICLE_THRUST_RANGE_MODE_LERP,
+  .cflags = BB_VEHICLE_FLAG_ENABLE_ARM
 };
 
 struct bb_input_map input_map = {

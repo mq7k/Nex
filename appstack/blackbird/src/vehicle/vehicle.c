@@ -7,12 +7,39 @@
 
 // Functions declaration
 static void
+_set_sflag(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+);
+
+static void
+_clear_sflag(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+);
+
+static u32
+_is_cflag_set(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_cflag flag
+);
+
+static void
 _try_arm(
   struct bb_vehicle* vehicle,
   struct bb_input_channels* inputs
 );
 
 // Functions definition
+u32
+bb_vehicle_is_sflag_set(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+)
+{
+  return vehicle->sflags & flag;
+}
+
 void
 bb_vehicle_tick(
   struct bb_vehicle* vehicle,
@@ -20,7 +47,15 @@ bb_vehicle_tick(
   float dt
 )
 {
-  _try_arm(vehicle, inputs);
+  if (_is_cflag_set(vehicle, BB_VEHICLE_FLAG_ENABLE_ARM))
+  {
+    _try_arm(vehicle, inputs);
+  }
+  else
+  {
+    // Always armed if the features is disabled.
+    _set_sflag(vehicle, BB_VEHICLE_SFLAG_ARMED);
+  }
 
   if (vehicle->sensors.fresh_accel_data)
   {
@@ -76,21 +111,55 @@ _try_arm(
 
   if (bb_is_channel_high(arm_channel_value))
   {
-    if (!vehicle->trying_arming)
+    if (!bb_vehicle_is_sflag_set(vehicle, BB_VEHICLE_SFLAG_TRY_ARMING))
     {
-      vehicle->trying_arming = 1;
-      vehicle->armed = throttle_channel_value <= BB_ARM_CHANNEL_THRESHOLD;
+      _set_sflag(vehicle, BB_VEHICLE_SFLAG_TRY_ARMING);
+      if (throttle_channel_value <= BB_ARM_CHANNEL_THRESHOLD)
+      {
+        _set_sflag(vehicle, BB_VEHICLE_SFLAG_ARMED);
+      }
+      else
+      {
+        _clear_sflag(vehicle, BB_VEHICLE_SFLAG_ARMED);
+      }
     }
   }
   else
   {
     if (throttle_channel_value <= BB_ARM_CHANNEL_THRESHOLD)
     {
-      vehicle->armed = 0;
+      _clear_sflag(vehicle, BB_VEHICLE_SFLAG_ARMED);
     }
 
-    vehicle->trying_arming = 0;
+    _clear_sflag(vehicle, BB_VEHICLE_SFLAG_TRY_ARMING);
   }
+}
+
+static void
+_set_sflag(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+)
+{
+  vehicle->sflags |= flag;
+}
+
+static void
+_clear_sflag(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_sflag flag
+)
+{
+  vehicle->sflags &= ~flag;
+}
+
+static u32
+_is_cflag_set(
+  struct bb_vehicle* vehicle,
+  enum bb_vehicle_cflag flag
+)
+{
+  return vehicle->cflags & flag;
 }
 
 void
@@ -139,7 +208,8 @@ bb_vehicle_handle_thrust(
       break;
   }
 
-  commands->thrust *= (float) vehicle->armed;
+  const u32 flag_status = bb_vehicle_is_sflag_set(vehicle, BB_VEHICLE_SFLAG_ARMED);
+  commands->thrust *= (float) flag_status;
 }
 
 void
